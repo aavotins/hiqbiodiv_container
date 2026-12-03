@@ -29,11 +29,11 @@ RUN set -eux; \
 # Install CRAN packages from Rocker's configured binary repository.
 # --error fails the build on installation errors.
 RUN Rscript -e "cat('CRAN repository:', getOption('repos')[['CRAN']], '\n')" && \
-    install2.r --error --skipinstalled --deps NA --repos getOption \
+    install2.r --error --skipinstalled --deps TRUE --repos getOption \
       remotes sf terra raster fasterize exactextractr \
       whitebox landscapemetrics arrow sfarrow readxl openxlsx \
       patchwork usdm maps maxnet ecospat plotROC rasterVis \
-      SDMtune ENMeval zeallot ggview scales ggthemes ggtext \
+      SDMtune ENMeval ENMTools zeallot ggview scales ggthemes ggtext \
       httr ows4R doParallel foreach \
       tidyverse blockCV overlapping fastfocal \
     && rm -rf /tmp/downloaded_packages
@@ -53,7 +53,7 @@ RUN --mount=type=secret,id=github_token,required=true \
     GITHUB_PAT="$(cat /run/secrets/github_token)" \
     Rscript -e "\
       remotes::install_github('8Ginette8/gbif.range', \
-        dependencies = NA, upgrade = 'never', build_vignettes = FALSE); \
+        dependencies = TRUE, upgrade = 'never', build_vignettes = FALSE); \
       stopifnot(requireNamespace('gbif.range', quietly = TRUE))"
 
 RUN --mount=type=secret,id=github_token,required=true \
@@ -71,7 +71,7 @@ RUN --mount=type=secret,id=github_token,required=true \
       stopifnot(requireNamespace('sdmhelpers', quietly = TRUE))"
 
 # Install glmmTMB after the other R packages, then verify its namespace.
-RUN install2.r --error --deps NA --repos getOption glmmTMB && \
+RUN install2.r --error --deps TRUE --repos getOption glmmTMB && \
     Rscript -e "library(glmmTMB); print(packageVersion('glmmTMB'))"
 
 # Install the WhiteboxTools executable in a fixed, container-owned directory.
@@ -145,7 +145,7 @@ RUN Rscript -e "\
     'remotes','sf','terra','raster','fasterize','exactextractr', \
     'whitebox','landscapemetrics','arrow','sfarrow','readxl','openxlsx', \
     'patchwork','usdm','maps','maxnet','ecospat','plotROC','rasterVis', \
-    'SDMtune','ENMeval','zeallot','ggview','scales','ggthemes','ggtext', \
+    'SDMtune','ENMeval','ENMTools','zeallot','ggview','scales','ggthemes','ggtext', \
     'httr','ows4R','doParallel','foreach','tidyverse','blockCV', \
     'overlapping','fastfocal','gbif.range','egvtools','sdmhelpers', \
     'glmmTMB','TMB','Matrix','RTMB','lme4','nloptr','pbkrtest', \
