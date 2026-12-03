@@ -29,7 +29,7 @@ RUN set -eux; \
 # Install CRAN packages from Rocker's configured binary repository.
 # --error fails the build on installation errors.
 RUN Rscript -e "cat('CRAN repository:', getOption('repos')[['CRAN']], '\n')" && \
-    install2.r --error --skipinstalled --deps TRUE --repos getOption \
+    install2.r --error --skipinstalled --deps NA --repos getOption \
       remotes sf terra raster fasterize exactextractr \
       whitebox landscapemetrics arrow sfarrow readxl openxlsx \
       patchwork usdm maps maxnet ecospat plotROC rasterVis \
@@ -37,6 +37,12 @@ RUN Rscript -e "cat('CRAN repository:', getOption('repos')[['CRAN']], '\n')" && 
       httr ows4R doParallel foreach \
       tidyverse blockCV overlapping fastfocal \
     && rm -rf /tmp/downloaded_packages
+
+# Selected ENMTools optional functionality.
+RUN install2.r --error --skipinstalled --deps NA --repos getOption \
+      ape randomForest ranger hypervolume \
+      caret CalibratR ResourceSelection \
+      pdp reshape2 viridis
 
 # Test keyring's native library dependency, used indirectly by ows4R.
 RUN Rscript -e "\
@@ -71,7 +77,7 @@ RUN --mount=type=secret,id=github_token,required=true \
       stopifnot(requireNamespace('sdmhelpers', quietly = TRUE))"
 
 # Install glmmTMB after the other R packages, then verify its namespace.
-RUN install2.r --error --deps TRUE --repos getOption glmmTMB && \
+RUN install2.r --error --deps NA --repos getOption glmmTMB && \
     Rscript -e "library(glmmTMB); print(packageVersion('glmmTMB'))"
 
 # Install the WhiteboxTools executable in a fixed, container-owned directory.
@@ -161,6 +167,17 @@ RUN Rscript -e "\
     as.character(packageVersion('sdmhelpers')) == '0.1.0'); \
   cat('Verified', length(all_pkgs), 'R packages\n'); \
   for (pkg in all_pkgs) cat(pkg, as.character(packageVersion(pkg)), '\n')"
+
+# Verify ENMTools installation and inspect optional functionality.
+RUN Rscript --vanilla -e "\
+  library(ENMTools); \
+  cat('ENMTools version:', \
+      as.character(packageVersion('ENMTools')), '\n'); \
+  cat('Extras for calibration:\n'); \
+  print(ENMTools::find.extras('enmtools.calibrate')); \
+  cat('Extras for variable importance:\n'); \
+  print(ENMTools::find.extras('enmtools.vip')); \
+  cat('ENMTools namespace: PASSED\n')"
 
 # Functional glmmTMB smoke test, including its compiled TMB interface.
 RUN Rscript -e "\
